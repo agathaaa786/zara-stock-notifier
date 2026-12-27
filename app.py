@@ -176,6 +176,16 @@ def main() -> None:
     if os.environ.get("WEBHOOK_URL"):
         STATE.config.setdefault("notifications", {}).setdefault("webhook", {})["enabled"] = True
         STATE.config["notifications"]["webhook"]["url"] = os.environ["WEBHOOK_URL"]
+    if os.environ.get("EMAIL_USERNAME") and os.environ.get("EMAIL_PASSWORD"):
+        email_cfg = STATE.config.setdefault("notifications", {}).setdefault("email", {})
+        email_cfg["enabled"] = True
+        email_cfg["username"] = os.environ["EMAIL_USERNAME"]
+        email_cfg["password"] = os.environ["EMAIL_PASSWORD"]
+        email_cfg["to_email"] = os.environ.get("EMAIL_TO") or os.environ["EMAIL_USERNAME"]
+        if os.environ.get("EMAIL_SMTP_HOST"):
+            email_cfg["smtp_host"] = os.environ["EMAIL_SMTP_HOST"]
+        if os.environ.get("EMAIL_SMTP_PORT"):
+            email_cfg["smtp_port"] = int(os.environ["EMAIL_SMTP_PORT"])
 
     if args.once:
         STATE.run_check()

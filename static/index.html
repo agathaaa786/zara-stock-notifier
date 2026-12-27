@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zara Restock Notifier</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #171a21;
+      --border: #262b36;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #e2e8f0;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 28px 20px 60px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      letter-spacing: -0.02em;
+    }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      color: var(--accent);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .badge.out { background: rgba(239,68,68,.15); color: var(--red); }
+    .badge.in { background: rgba(34,197,94,.15); color: var(--green); }
+    .badge.warn { background: rgba(245,158,11,.15); color: var(--amber); }
+    .sizes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .size-pill {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .size-pill.target { border-color: #60a5fa; box-shadow: 0 0 0 1px #60a5fa inset; }
+    .size-pill.in { color: var(--green); background: rgba(34,197,94,.08); }
+    .size-pill.out { color: var(--muted); opacity: 0.7; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    button, a.btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #222733;
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      text-decoration: none;
+    }
+    button.primary { background: #2563eb; border-color: #2563eb; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-top: 10px; }
+    input[type="text"], input[type="number"], input[type="password"] {
+      width: 100%;
+      margin-top: 4px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #101319;
+      color: var(--text);
+      font-size: 0.875rem;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 0.875rem;
+    }
+    .log {
+      max-height: 220px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      background: #101319;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .log-entry { padding: 3px 0; border-bottom: 1px solid #1b202b; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Zara Restock Notifier</h1>
+        <div class="subtitle">Monitors size availability and alerts you the moment it's back in stock</div>
+      </div>
+      <div class="btn-row" style="margin-top:0">
+        <button class="primary" id="checkBtn" onclick="checkNow()">Check Now</button>
+        <button id="testBtn" onclick="testNotification()">Test Notification</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Product Status</h2>
+        <div id="productName" style="font-weight:600; font-size:1.05rem;">Loading...</div>
+        <div id="productPrice" class="muted" style="margin-top:4px;"></div>
+        <div style="margin-top:12px;">
+          <span id="statusBadge" class="badge warn">Waiting for first check</span>
+        </div>
+        <div class="sizes" id="sizesList"></div>
+        <div class="muted" style="margin-top:12px;" id="lastChecked">Last checked: never</div>
+        <div class="btn-row">
+          <a id="openProductLink" class="btn" href="#" target="_blank" rel="noopener">Open Zara Page ↗</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Monitor &amp; Notification Settings</h2>
+        <label>Product URL
+          <input type="text" id="productUrl" />
+        </label>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <label>Target Size
+            <input type="text" id="targetSize" />
+          </label>
+          <label>Check Interval (seconds)
+            <input type="number" id="intervalSec" min="30" />
+          </label>
+        </div>
+
+        <div class="check-row">
+          <input type="checkbox" id="desktopEnabled" />
+          <span>Desktop OS Notification</span>
+        </div>
+
+        <div class="check-row">
+          <input type="checkbox" id="ntfyEnabled" />
+          <span>Mobile/Web Push via ntfy.sh</span>
+        </div>
+        <label>ntfy Topic (e.g. zara-jacket-alert-123)
+          <input type="text" id="ntfyTopic" placeholder="Pick a unique secret topic name" />
+        </label>
+
+        <div class="check-row">
+          <input type="checkbox" id="webhookEnabled" />
+          <span>Discord / Slack Webhook</span>
+        </div>
+        <label>Webhook URL
+          <input type="text" id="webhookUrl" placeholder="https://discord.com/api/webhooks/..." />
+        </label>
+
+        <div class="check-row">
+          <input type="checkbox" id="emailEnabled" />
+          <span>Email (SMTP)</span>
+        </div>
+        <label>Gmail / SMTP Email
+          <input type="text" id="emailUser" placeholder="you@gmail.com" />
+        </label>
+        <label>App Password
+          <input type="password" id="emailPass" placeholder="16-char app password" />
+        </label>
+        <label>Send To Email
+          <input type="text" id="emailTo" placeholder="you@gmail.com" />
+        </label>
+
+        <div class="btn-row">
+          <button class="primary" onclick="saveSettings()">Save Settings</button>
+          <span id="saveMsg" class="muted" style="align-self:center;"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Activity Log</h2>
+      <div class="log" id="logBox"></div>
+    </div>
+  </div>
+
+  <script>
+    async function fetchState() {
+      const res = await fetch('/api/status');
+      const data = await res.json();
+      render(data);
+    }
+
+    function render(data) {
+      const cfg = data.config;
+      const latest = data.latest;
+
+      document.getElementById('openProductLink').href = cfg.product_url;
+      if (!document.activeElement || document.activeElement.tagName !== 'INPUT') {
+        document.getElementById('productUrl').value = cfg.product_url;
+        document.getElementById('targetSize').value = cfg.target_size;
+        document.getElementById('intervalSec').value = cfg.check_interval_seconds;
+        document.getElementById('desktopEnabled').checked = !!cfg.notifications.desktop?.enabled;
+        document.getElementById('ntfyEnabled').checked = !!cfg.notifications.ntfy?.enabled;
+        document.getElementById('ntfyTopic').value = cfg.notifications.ntfy?.topic || '';
+        document.getElementById('webhookEnabled').checked = !!cfg.notifications.webhook?.enabled;
+        document.getElementById('webhookUrl').value = cfg.notifications.webhook?.url || '';
+        document.getElementById('emailEnabled').checked = !!cfg.notifications.email?.enabled;
+        document.getElementById('emailUser').value = cfg.notifications.email?.username || '';
+        document.getElementById('emailPass').value = cfg.notifications.email?.password || '';
+        document.getElementById('emailTo').value = cfg.notifications.email?.to_email || '';
+      }
+
+      if (latest) {
+        document.getElementById('productName').textContent = latest.product_name || 'Zara Product';
+        document.getElementById('productPrice').textContent =
+          latest.price ? `${latest.price} ${latest.currency || ''}` : '';
+        document.getElementById('lastChecked').textContent =
+          `Last checked: ${new Date(latest.checked_at).toLocaleString()}` +
+          (latest.error ? ` — Error: ${latest.error}` : '');
+
+        const badge = document.getElementById('statusBadge');
+        if (latest.error) {
+          badge.className = 'badge warn';
+          badge.textContent = 'Check Error';
+        } else if (latest.target_in_stock) {
+          badge.className = 'badge in';
+          badge.textContent = `Size ${latest.target_size} IN STOCK!`;
+        } else {
+          badge.className = 'badge out';
+          badge.textContent = `Size ${latest.target_size} Out of Stock`;
+        }
+
+        const sizesEl = document.getElementById('sizesList');
+        sizesEl.innerHTML = '';
+        (latest.sizes || []).forEach(s => {
+          const pill = document.createElement('span');
+          const isTarget = s.size.toUpperCase() === cfg.target_size.toUpperCase();
+          pill.className = `size-pill ${s.in_stock ? 'in' : 'out'} ${isTarget ? 'target' : ''}`;
+          pill.textContent = `${s.size}: ${s.in_stock ? 'In Stock' : 'Out'}`;
+          sizesEl.appendChild(pill);
+        });
+      }
+
+      const logBox = document.getElementById('logBox');
+      logBox.innerHTML = (data.logs || []).slice().reverse().map(l => `<div class="log-entry">${l}</div>`).join('');
+    }
+
+    async function checkNow() {
+      const btn = document.getElementById('checkBtn');
+      btn.disabled = true;
+      btn.textContent = 'Checking...';
+      try {
+        await fetch('/api/check', { method: 'POST' });
+        await fetchState();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Check Now';
+      }
+    }
+
+    async function testNotification() {
+      const btn = document.getElementById('testBtn');
+      btn.disabled = true;
+      try {
+        await fetch('/api/test-notify', { method: 'POST' });
+        await fetchState();
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function saveSettings() {
+      const payload = {
+        product_url: document.getElementById('productUrl').value.trim(),
+        target_size: document.getElementById('targetSize').value.trim() || 'S',
+        check_interval_seconds: Math.max(30, parseInt(document.getElementById('intervalSec').value || '300', 10)),
+        notifications: {
+          desktop: { enabled: document.getElementById('desktopEnabled').checked },
+          ntfy: {
+            enabled: document.getElementById('ntfyEnabled').checked,
+            server: 'https://ntfy.sh',
+            topic: document.getElementById('ntfyTopic').value.trim(),
+          },
+          webhook: {
+            enabled: document.getElementById('webhookEnabled').checked,
+            url: document.getElementById('webhookUrl').value.trim(),
+          },
+          email: {
+            enabled: document.getElementById('emailEnabled').checked,
+            smtp_host: 'smtp.gmail.com',
+            smtp_port: 587,
+            username: document.getElementById('emailUser').value.trim(),
+            password: document.getElementById('emailPass').value,
+            to_email: document.getElementById('emailTo').value.trim(),
+          }
+        }
+      };
+      await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      document.getElementById('saveMsg').textContent = 'Saved!';
+      setTimeout(() => { document.getElementById('saveMsg').textContent = ''; }, 2500);
+      await fetchState();
+    }
+
+    fetchState();
+    setInterval(fetchState, 5000);
+  </script>
+</body>
+</html>

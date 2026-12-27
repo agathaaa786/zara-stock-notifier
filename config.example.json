@@ -1,0 +1,29 @@
+{
+  "product_url": "https://www.zara.com/ie/en/reversible-faux-fur-jacket-p03046373.html",
+  "target_size": "S",
+  "check_interval_seconds": 300,
+  "notify_on_restock_only": true,
+  "headless": true,
+  "notifications": {
+    "desktop": {
+      "enabled": true
+    },
+    "ntfy": {
+      "enabled": false,
+      "server": "https://ntfy.sh",
+      "topic": ""
+    },
+    "webhook": {
+      "enabled": false,
+      "url": ""
+    },
+    "email": {
+      "enabled": false,
+      "smtp_host": "smtp.gmail.com",
+      "smtp_port": 587,
+      "username": "",
+      "password": "",
+      "to_email": ""
+    }
+  }
+}
